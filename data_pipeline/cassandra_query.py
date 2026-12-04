@@ -1,5 +1,4 @@
 from cassandra.cluster import Cluster
-from cassandra.io.asyncioreactor import AsyncioConnection
 
 _cluster = None
 _session = None
@@ -8,10 +7,7 @@ _session = None
 def get_session():
     global _cluster, _session
     if _session is None:
-        _cluster = Cluster(
-            ["127.0.0.1"],
-            connection_class=AsyncioConnection,
-        )
+        _cluster = Cluster(["127.0.0.1"])
         _session = _cluster.connect("mobility")
     return _cluster, _session
 

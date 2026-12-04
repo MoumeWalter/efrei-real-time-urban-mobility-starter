@@ -6,19 +6,13 @@ from cassandra import ConsistencyLevel
 from cassandra.cluster import Cluster
 from cassandra.query import BatchStatement
 
-try:
-    from cassandra.io.geventreactor import GeventConnection
-except Exception:
-    GeventConnection = None
-
 KEYSPACE = os.getenv("CASSANDRA_KEYSPACE", "mobility")
 
 
 def get_session():
     hosts = os.getenv("CASSANDRA_HOSTS", "localhost").split(",")
     port = int(os.getenv("CASSANDRA_PORT", "9042"))
-    kwargs = {"connection_class": GeventConnection} if GeventConnection else {}
-    cluster = Cluster(hosts, port=port, **kwargs)
+    cluster = Cluster(hosts, port=port)
     return cluster, cluster.connect(KEYSPACE)
 
 

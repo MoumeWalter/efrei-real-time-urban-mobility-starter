@@ -1,5 +1,6 @@
 import os
 
+
 import folium
 import pandas as pd
 import plotly.express as px
@@ -7,10 +8,13 @@ import requests
 import streamlit as st
 from streamlit_folium import st_folium
 
-API_URL = os.getenv("API_URL", "http://localhost:8001")
+
+API_URL = os.getenv("API_URL", "http://localhost:8000")
 COLORS = {"critique": "#d62728", "faible": "#ff7f0e", "correct": "#2ca02c"}
 
+
 st.set_page_config(page_title="Urban Mobility Intelligence", layout="wide")
+
 
 
 def api_get(path: str, params: dict | None = None):
@@ -23,11 +27,14 @@ def api_get(path: str, params: dict | None = None):
         st.stop()
 
 
+
 def battery_color(pct: float) -> str:
     return COLORS["critique"] if pct < 20 else COLORS["faible"] if pct < 40 else COLORS["correct"]
 
 
+
 st.title("Real-Time Urban Mobility Intelligence")
+
 
 with st.sidebar:
     st.header("Filtres")
@@ -41,7 +48,9 @@ with st.sidebar:
     if st.button("Actualiser"):
         st.rerun()
 
+
 period_hours = {"24 heures": 24, "7 jours": 168, "30 jours": 720}[period]
+
 
 params = {"range_min": range_min}
 if battery_max < 100:
@@ -51,9 +60,11 @@ if availability != "Tous":
 if vtype != "Tous":
     params["vehicle_type"] = vtype
 
+
 kpis = api_get("/kpis")
 last = api_get("/last-ingestion")
 st.caption(f"Dernière ingestion : {last['ingested_at']} — statut {last['status']}")
+
 
 c = st.columns(7)
 c[0].metric("Total", kpis["total"])
@@ -64,13 +75,16 @@ c[4].metric("Désactivés", kpis["disabled"])
 c[5].metric("Réservés", kpis["reserved"])
 c[6].metric("Autonomie moy.", f"{kpis['avg_range_km']} km")
 
+
 data = api_get("/vehicles", params)
 df = pd.DataFrame(data["items"])
 st.subheader(f"{data['count']} véhicules après filtres")
 
+
 if df.empty:
     st.warning("Aucun véhicule ne correspond aux filtres.")
     st.stop()
+
 
 g1, g2, g3 = st.columns(3)
 dist = pd.DataFrame(api_get("/stats/battery-distribution"))
@@ -83,12 +97,14 @@ g3.plotly_chart(px.pie(pd.DataFrame(api_get("/stats/status")), names="status",
                        values="count", title="Répartition des statuts"),
                 use_container_width=True)
 
+
 st.subheader(f"Évolution de la flotte ({period})")
 history = api_get("/history/fleet", {"hours": period_hours})
 hist_df = pd.DataFrame(history["items"])
 if not hist_df.empty:
     hist_df["snapshot_ts"] = pd.to_datetime(hist_df["snapshot_ts"])
     hist_df = hist_df.sort_values("snapshot_ts")
+
 
     h1, h2 = st.columns(2)
     h1.plotly_chart(
@@ -107,6 +123,7 @@ if not hist_df.empty:
 else:
     st.info("Aucun historique disponible pour cette période.")
 
+
 st.subheader("Carte")
 m = folium.Map(location=[48.8566, 2.3522], zoom_start=12, tiles="cartodbpositron")
 for _, r in df.sort_values("battery_pct").head(max_points).iterrows():
@@ -118,6 +135,7 @@ for _, r in df.sort_values("battery_pct").head(max_points).iterrows():
             f"Autonomie : {r['range_km']} km<br>Disponible : {r['available']}", max_width=250),
     ).add_to(m)
 st_folium(m, height=500, use_container_width=True, returned_objects=[])
+
 
 st.subheader("Véhicules (batterie croissante)")
 st.dataframe(df[["bike_id", "vehicle_type_id", "battery_pct", "range_km", "available",
