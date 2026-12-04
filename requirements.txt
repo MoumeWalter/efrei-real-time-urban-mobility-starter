@@ -11,3 +11,5 @@ streamlit>=1.40
 plotly>=5.24
 folium>=0.17
 streamlit-folium>=0.22
+cassandra-driver>=3.29
+gevent>=24.2

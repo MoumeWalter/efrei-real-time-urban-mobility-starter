@@ -1,5 +1,7 @@
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from data_pipeline import load_postgres as lp
 from data_pipeline import run_etl
 from data_pipeline.transform import transform_vehicles
@@ -60,16 +62,30 @@ def test_run_once_ok():
          patch.object(run_etl, "extract_weather", return_value={}), \
          patch.object(run_etl, "upsert_vehicles", return_value=0), \
          patch.object(run_etl, "insert_weather"), \
+         patch.object(run_etl, "save_history", return_value=True), \
          patch.object(run_etl, "log_ingestion") as log:
         assert run_etl.run_once() == 0
         log.assert_called_with(run_etl.get_connection.return_value, 0, "ok")
 
 
+def test_run_once_without_history():
+    with patch.object(run_etl, "get_connection", return_value=fake_conn()), \
+         patch.object(run_etl, "init_schema"), \
+         patch.object(run_etl, "extract_vehicles", return_value=[]), \
+         patch.object(run_etl, "extract_weather", return_value={}), \
+         patch.object(run_etl, "upsert_vehicles", return_value=0), \
+         patch.object(run_etl, "insert_weather"), \
+         patch.object(run_etl, "save_history", return_value=False), \
+         patch.object(run_etl, "log_ingestion") as log:
+        assert run_etl.run_once() == 0
+        assert log.call_args[0][2] == "ok_sans_historique"
+
+
 def test_run_once_error():
-    import pytest
     with patch.object(run_etl, "get_connection", return_value=fake_conn()), \
          patch.object(run_etl, "init_schema"), \
          patch.object(run_etl, "extract_vehicles", side_effect=RuntimeError("x")), \
+         patch.object(run_etl, "save_history", return_value=True), \
          patch.object(run_etl, "log_ingestion") as log:
         with pytest.raises(RuntimeError):
             run_etl.run_once()
