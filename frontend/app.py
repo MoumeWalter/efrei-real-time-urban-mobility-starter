@@ -37,8 +37,11 @@ with st.sidebar:
     availability = st.selectbox("Disponibilité", ["Tous", "Disponibles", "Indisponibles"])
     vtype = st.selectbox("Type de véhicule", ["Tous", "dott_bicycle"])
     max_points = st.slider("Points max sur la carte", 100, 3000, 1000, step=100)
+    period = st.selectbox("Période historique", ["24 heures", "7 jours", "30 jours"])
     if st.button("Actualiser"):
         st.rerun()
+
+period_hours = {"24 heures": 24, "7 jours": 168, "30 jours": 720}[period]
 
 params = {"range_min": range_min}
 if battery_max < 100:
@@ -79,6 +82,30 @@ g2.plotly_chart(px.histogram(df, x="range_km", nbins=20, title="Distribution des
 g3.plotly_chart(px.pie(pd.DataFrame(api_get("/stats/status")), names="status",
                        values="count", title="Répartition des statuts"),
                 use_container_width=True)
+
+st.subheader(f"Évolution de la flotte ({period})")
+history = api_get("/history/fleet", {"hours": period_hours})
+hist_df = pd.DataFrame(history["items"])
+if not hist_df.empty:
+    hist_df["snapshot_ts"] = pd.to_datetime(hist_df["snapshot_ts"])
+    hist_df = hist_df.sort_values("snapshot_ts")
+
+    h1, h2 = st.columns(2)
+    h1.plotly_chart(
+        px.line(hist_df, x="snapshot_ts", y="total",
+                title="Total de véhicules dans le temps",
+                labels={"snapshot_ts": "Horodatage", "total": "Total"}),
+        use_container_width=True,
+    )
+    h2.plotly_chart(
+        px.line(hist_df, x="snapshot_ts", y="critical",
+                title="Véhicules critiques dans le temps",
+                labels={"snapshot_ts": "Horodatage", "critical": "Critiques"},
+                line_shape="spline"),
+        use_container_width=True,
+    )
+else:
+    st.info("Aucun historique disponible pour cette période.")
 
 st.subheader("Carte")
 m = folium.Map(location=[48.8566, 2.3522], zoom_start=12, tiles="cartodbpositron")

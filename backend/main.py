@@ -1,9 +1,11 @@
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import FastAPI, HTTPException, Query
 from psycopg2.extras import RealDictCursor
 
 from data_pipeline.load_postgres import get_connection
+from data_pipeline.cassandra_query import run_query
 
 app = FastAPI(title="Urban Mobility API", version="1.0.0")
 
@@ -26,15 +28,20 @@ def query(sql: str, params: tuple = ()) -> list[dict]:
 def build_filters(battery_max, battery_min, range_min, available, vehicle_type):
     clauses, params = [], []
     if battery_max is not None:
-        clauses.append("battery_pct < %s"); params.append(battery_max)
+        clauses.append("battery_pct < %s")
+        params.append(battery_max)
     if battery_min is not None:
-        clauses.append("battery_pct >= %s"); params.append(battery_min)
+        clauses.append("battery_pct >= %s")
+        params.append(battery_min)
     if range_min is not None:
-        clauses.append("range_km >= %s"); params.append(range_min)
+        clauses.append("range_km >= %s")
+        params.append(range_min)
     if available is not None:
-        clauses.append("available = %s"); params.append(available)
+        clauses.append("available = %s")
+        params.append(available)
     if vehicle_type:
-        clauses.append("vehicle_type_id = %s"); params.append(vehicle_type)
+        clauses.append("vehicle_type_id = %s")
+        params.append(vehicle_type)
     where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
     return where, tuple(params)
 
@@ -56,8 +63,10 @@ def kpis():
                count(*) FILTER (WHERE is_reserved) AS reserved,
                round(avg(range_km)::numeric, 1) AS avg_range_km
         FROM vehicles_current""")[0]
-    return {k: (float(v) if v is not None and k.startswith("avg") else v)
-            for k, v in row.items()}
+    return {
+        k: (float(v) if v is not None and k.startswith("avg") else v)
+        for k, v in row.items()
+    }
 
 
 @app.get("/vehicles")
@@ -70,8 +79,10 @@ def vehicles(
     limit: int = Query(5000, ge=1, le=10000),
 ):
     where, params = build_filters(battery_max, battery_min, range_min, available, vehicle_type)
-    rows = query(f"SELECT * FROM vehicles_current{where} ORDER BY battery_pct LIMIT %s",
-                 params + (limit,))
+    rows = query(
+        f"SELECT * FROM vehicles_current{where} ORDER BY battery_pct LIMIT %s",
+        params + (limit,),
+    )
     return {"count": len(rows), "items": rows}
 
 
@@ -106,3 +117,26 @@ def last_ingestion():
     if not rows:
         raise HTTPException(status_code=404, detail="Aucune ingestion")
     return rows[0]
+
+
+@app.get("/history/fleet")
+def fleet_history(hours: int = Query(24, ge=1, le=720)):
+    since = datetime.now(timezone.utc) - timedelta(hours=hours)
+    rows = run_query(
+        "SELECT day, snapshot_ts, total, available, critical, avg_battery, avg_range_km "
+        "FROM fleet_snapshots WHERE snapshot_ts >= %s ALLOW FILTERING",
+        (since,),
+    )
+    rows.sort(key=lambda r: r["snapshot_ts"])
+    return {"count": len(rows), "items": rows}
+
+
+@app.get("/history/vehicles/{bike_id}")
+def vehicle_history(bike_id: str, limit: int = Query(100, ge=1, le=1000)):
+    rows = run_query(
+        "SELECT bike_id, snapshot_ts, lat, lon, battery_pct, range_km, available, critical "
+        "FROM vehicle_snapshots WHERE bike_id = %s LIMIT %s",
+        (bike_id, limit),
+    )
+    rows.sort(key=lambda r: r["snapshot_ts"], reverse=True)
+    return {"count": len(rows), "items": rows}

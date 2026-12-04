@@ -52,3 +52,16 @@ def test_query_db_down():
         with pytest.raises(main.HTTPException) as e:
             main.query("SELECT 1")
         assert e.value.status_code == 503
+
+def test_fleet_history(client, mock_cassandra):
+    resp = client.get("/history/fleet?hours=24")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert "count" in data and "items" in data
+
+
+def test_vehicle_history(client, mock_cassandra):
+    resp = client.get("/history/vehicles/a?limit=10")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert "count" in data and "items" in data
