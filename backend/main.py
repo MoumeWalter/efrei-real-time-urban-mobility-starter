@@ -2,12 +2,14 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import FastAPI, HTTPException, Query
+from prometheus_fastapi_instrumentator import Instrumentator
 from psycopg2.extras import RealDictCursor
 
 from data_pipeline.load_postgres import get_connection
 from data_pipeline.cassandra_query import run_query
 
 app = FastAPI(title="Urban Mobility API", version="1.0.0")
+Instrumentator().instrument(app).expose(app)
 
 
 def query(sql: str, params: tuple = ()) -> list[dict]:
