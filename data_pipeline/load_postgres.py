@@ -15,6 +15,9 @@ COLS = ["bike_id", "vehicle_type_id", "lat", "lon", "battery_pct", "range_km",
 
 
 def get_connection():
+    database_url = os.getenv("DATABASE_URL")
+    if database_url:
+        return psycopg2.connect(database_url)
     return psycopg2.connect(
         host=os.getenv("POSTGRES_HOST", "localhost"),
         port=os.getenv("POSTGRES_PORT", "5432"),
