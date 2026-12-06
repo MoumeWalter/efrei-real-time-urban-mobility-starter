@@ -23,3 +23,5 @@ Thumbs.db
 *.log
 output/
 snapshots/
+coverage.xml
+__pycache__/
