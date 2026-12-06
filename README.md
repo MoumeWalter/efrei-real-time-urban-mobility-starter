@@ -156,3 +156,8 @@ Pour ce TP, Cassandra est déployé en local avec un seul nœud.
 - Grafana : https://grafana.com/docs/
 - Jenkins : https://www.jenkins.io/doc/
 - SonarQube : https://docs.sonarsource.com/
+
+## 11. Captures
+![alt text](<Screenshot 2026-12-06 135024.png>)
+![alt text](<Screenshot 2026-12-06 134958.png>)
+![alt text](<Screenshot 2026-12-06 134848.png>)
