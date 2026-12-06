@@ -1,0 +1,37 @@
+{
+  "title": "Urban Mobility - Supervision technique",
+  "uid": "urban-mobility-ops",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": {"from": "now-30m", "to": "now"},
+  "panels": [
+    {"id": 1, "type": "stat", "title": "Backend disponible",
+     "gridPos": {"x": 0, "y": 0, "w": 6, "h": 5},
+     "targets": [{"refId": "A", "expr": "up{job=\"backend\"}"}],
+     "fieldConfig": {"defaults": {
+       "mappings": [{"type": "value", "options": {"0": {"text": "DOWN", "color": "red"}, "1": {"text": "UP", "color": "green"}}}],
+       "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}}},
+    {"id": 2, "type": "stat", "title": "Prometheus disponible",
+     "gridPos": {"x": 6, "y": 0, "w": 6, "h": 5},
+     "targets": [{"refId": "A", "expr": "up{job=\"prometheus\"}"}],
+     "fieldConfig": {"defaults": {
+       "mappings": [{"type": "value", "options": {"0": {"text": "DOWN", "color": "red"}, "1": {"text": "UP", "color": "green"}}}],
+       "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}}},
+    {"id": 3, "type": "timeseries", "title": "Requetes API par seconde (par statut)",
+     "gridPos": {"x": 12, "y": 0, "w": 12, "h": 5},
+     "targets": [{"refId": "A", "expr": "sum by (status) (rate(http_requests_total[5m]))", "legendFormat": "{{status}}"}]},
+    {"id": 4, "type": "timeseries", "title": "Latence API p95 (secondes)",
+     "gridPos": {"x": 0, "y": 5, "w": 8, "h": 8},
+     "targets": [{"refId": "A", "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_highr_seconds_bucket[5m])))"}],
+     "fieldConfig": {"defaults": {"unit": "s"}}},
+    {"id": 5, "type": "timeseries", "title": "Memoire backend",
+     "gridPos": {"x": 8, "y": 5, "w": 8, "h": 8},
+     "targets": [{"refId": "A", "expr": "process_resident_memory_bytes{job=\"backend\"}"}],
+     "fieldConfig": {"defaults": {"unit": "bytes"}}},
+    {"id": 6, "type": "timeseries", "title": "CPU backend",
+     "gridPos": {"x": 16, "y": 5, "w": 8, "h": 8},
+     "targets": [{"refId": "A", "expr": "rate(process_cpu_seconds_total{job=\"backend\"}[5m])"}],
+     "fieldConfig": {"defaults": {"unit": "percentunit"}}}
+  ]
+}
