@@ -1,183 +1,158 @@
-# EFREI – Real-Time Urban Mobility Intelligence
+# Real-Time Urban Mobility Intelligence
 
-**Classe : DE2 | Matière : Intégration et déploiement continu | Projet individuel**
+**EFREI – Master 2 DE2 | Intégration et déploiement continu | Projet individuel**
 
-Ce dépôt fournit un point de départ commun pour le projet *Real-Time Urban Mobility Intelligence*. Il contient deux clients Python permettant de vérifier l'accès aux sources de données publiques Dott GBFS et Open-Meteo, ainsi qu'un programme de démonstration.
+Plateforme de collecte, de traitement, de stockage, de visualisation et de supervision de données de mobilité urbaine à Paris, centrée sur les véhicules en libre-service Dott.
 
-> Le Starter Kit n'est pas la solution du projet. Vous devez concevoir et développer le pipeline Data, les stockages, le backend, le frontend, les tests, la chaîne CI/CD, les images Docker, le déploiement Kubernetes et le monitoring. Le cahier des charges détaillé sera fourni séparément.
+## 1. Présentation du projet
 
-## 1. Contexte
+L’application collecte périodiquement les données des véhicules Dott via le flux GBFS de Paris, les enrichit avec la météo Open-Meteo, les stocke dans PostgreSQL et Cassandra, puis les expose via une API FastAPI et un tableau de bord interactif.
 
-Une entreprise de mobilité souhaite superviser une flotte de vélos électriques à Paris. Les données doivent être collectées, contrôlées, historisées et exposées dans une application Web de supervision.
+La chaîne CI/CD est pilotée par Jenkins : tests automatisés, analyse SonarQube, construction et publication des images Docker sur Docker Hub.
 
-Vous devez transformer ce socle en une plateforme Full-Stack Data & DevOps :
-- ingestion et transformation des données ;
-- stockage PostgreSQL et Cassandra ;
-- API backend avec FastAPI ;
-- application de supervision interactive : Python (Streamlit) ou JavaScript (React) au choix ;
+## 2. Architecture technique
 
-- tests et qualité logicielle avec SonarQube ;
-- CI/CD avec Jenkins et GitHub ;
-- images Docker publiées sur Docker Hub ;
-- déploiement Kubernetes sur Minikube ;
-- monitoring Prometheus et Grafana.
+```text
+Dott GBFS + Open-Meteo
+          |
+          v
+   Pipeline ETL Python
+          |
+   +------+------+
+   |             |
+PostgreSQL   Cassandra
+(données     (snapshots
+ courantes)   historiques)
+   |             |
+   +------+------+
+          |
+      FastAPI
+          |
+       Frontend
+          |
+   Prometheus / Grafana
+          |
+   Jenkins + SonarQube
+          |
+   Docker Hub
+```
 
-## 2. Sources de données
+- **Collecte / ETL** : Python, Pandas, API Dott GBFS et Open-Meteo.
+- **Stockage** : PostgreSQL pour les données courantes, Cassandra pour les snapshots historiques.
+- **Backend** : FastAPI, API REST documentée.
+- **Frontend** : tableau de bord interactif (React ou Streamlit, selon votre choix réel).
+- **CI/CD** : Jenkins, tests, SonarQube, Docker Hub.
+- **Supervision** : Prometheus et Grafana.
 
-### Dott – GBFS
-- Flux de découverte : https://gbfs.api.ridedott.com/public/v2/paris/gbfs.json
-- Flux véhicules : `free_bike_status`
-- Flux stations/points virtuels : `station_information` et `station_status`
-- Documentation du standard : https://gbfs.org/
+## 3. Choix technologiques
 
-Le flux est public et ne nécessite pas de clé API au moment de la préparation du Starter Kit. Sa disponibilité, ses champs et ses conditions d'accès peuvent évoluer. Vous devez gérer les erreurs et vérifier les données reçues.
+- **Backend** : Python 3.12, FastAPI, pytest, coverage.
+- **Frontend** : [React / Streamlit — à adapter selon votre choix réel].
+- **Base relationnelle** : PostgreSQL 15.
+- **Base NoSQL** : Cassandra 4.1 (un nœud local pour ce TP).
+- **Conteneurisation** : Docker, Docker Compose.
+- **CI/CD** : Jenkins 2.580.3, SonarQube Community 26.12.0.
+- **Monitoring** : Prometheus, Grafana, prometheus-fastapi-instrumentator.
 
-**Important :** dans les données Dott observées pendant la préparation, `station_information` et `station_status` décrivent notamment des points virtuels et ne doivent pas être interprétés automatiquement comme des stations physiques avec des vélos en station. Le flux `free_bike_status` est la source principale pour les véhicules géolocalisés.
-
-### Open-Meteo
-- Documentation : https://open-meteo.com/en/docs
-- API actuelle : https://api.open-meteo.com/v1/forecast
-
-L'accès public de base ne nécessite pas de clé API, sous réserve des conditions d'utilisation et limites applicables. Respecter les conditions de licence et d'attribution.
-
-## 3. Choix technologique du tableau de bord
-
-Le développement du tableau de bord est obligatoire, mais le choix de la technologie est libre entre deux options.
-
-### Option A – Python
-
-- Streamlit : interface et composants interactifs ;
-- Pandas : manipulation des données ;
-- Plotly : graphiques interactifs ;
-- Folium ou PyDeck : cartographie interactive.
-
-### Option B – JavaScript
-
-- React : interface utilisateur ;
-- JavaScript : langage de développement (TypeScript facultatif) ;
-- Recharts : graphiques interactifs ;
-- React Leaflet : cartographie interactive.
-
-Les deux options sont équivalentes dans l'évaluation. Vous choisissez une seule technologie.
-
-Dans les deux cas, le tableau de bord doit consommer les données du backend FastAPI et respecter les mêmes exigences fonctionnelles : KPI, graphiques, carte interactive, filtres et actualisation des données.
+## 4. Installation et lancement
 
 ### Prérequis
 
-- Python 3.11 ou supérieur recommandé ;
-- Git ;
-- Connexion Internet ;
-- VS Code ou autre éditeur ;
-- Node.js uniquement si vous choisissez React.
+- Docker et Docker Compose
+- Git
+- Python 3.12 (pour le développement local)
+- Accès Internet
 
-
-
-## 4. Démarrage rapide
-
-### Linux / macOS
+### Lancement de la stack
 
 ```bash
-git clone <URL_DU_DEPOT_FORK>
-cd efrei-real-time-urban-mobility-starter
-
-python3 -m venv .venv
-source .venv/bin/activate
-
-pip install -r requirements.txt
-python -m starter.main
+docker compose up -d
 ```
 
-### Windows PowerShell
+### Services exposés
 
-```powershell
-git clone <URL_DU_DEPOT_FORK>
-cd efrei-real-time-urban-mobility-starter
+| Service | URL |
+|---|---|
+| Backend FastAPI | http://localhost:8000 |
+| Frontend | http://localhost:3000 (ou port configuré) |
+| Grafana | http://localhost:3001 (à adapter) |
+| Prometheus | http://localhost:9090 |
+| Jenkins | http://localhost:8081 |
+| SonarQube | http://localhost:9000 |
 
-py -m venv .venv
-.venv\Scripts\Activate.ps1
+### Variables d’environnement
 
-pip install -r requirements.txt
-python -m starter.main
+Les variables sensibles ne doivent jamais être commitées. Utiliser un fichier `.env` local non versionné.
+
+| Variable | Rôle |
+|---|---|
+| `DATABASE_URL` | Connexion PostgreSQL |
+| `CASSANDRA_HOST` | Hôte Cassandra |
+| `SONAR_TOKEN` | Token SonarQube (Jenkins credential) |
+| `DOCKERHUB_USER` | Utilisateur Docker Hub |
+| `DOCKERHUB_TOKEN` | Token Docker Hub (Jenkins credential) |
+
+## 5. Tests et couverture
+
+Les tests couvrent le pipeline ETL, les règles métier, les endpoints API et les comportements critiques.
+
+```bash
+python -m pytest tests -q --cov=data_pipeline --cov=backend --cov-report=xml:coverage.xml --cov-report=term-missing
 ```
 
-Le programme doit afficher un aperçu des véhicules Dott et les conditions météo actuelles de Paris.
+- **34 tests passés**
+- **Couverture totale : 90 %**
+- Rapport SonarQube : Quality Gate **Passed**
 
-## 5. Structure du dépôt
+## 6. Pipeline Jenkins
 
-```text
-starter/
-  api/
-    dott_api.py
-    weather_api.py
-  main.py
-data/
-  sample.json
-frontend/
-backend/
-data_pipeline/
-database/
-tests/
-k8s/
-monitoring/
-docs/
-```
+Le pipeline `urban-mobility-pipeline` exécute les étapes suivantes :
 
-Les dossiers `frontend`, `backend`, `data_pipeline`, `database`, `tests`, `k8s` et `monitoring` contiennent des points de repère : ils sont à compléter par vos soins.
+1. Checkout depuis GitHub (branche `dev`)
+2. Installation des dépendances
+3. Exécution des tests et génération de `coverage.xml`
+4. Analyse SonarQube et vérification du Quality Gate
+5. Construction des images Docker
+6. Publication sur Docker Hub
+7. Déconnexion Docker Hub
 
-## 6. Données d'exemple
+Credentials Jenkins requis : `sonar-token`, `dockerhub-credentials`.
 
-`data/sample.json` contient un petit jeu **fictif** servant à comprendre la structure possible des données. Il ne doit pas être présenté comme un relevé réel de l'API.
+## 7. Images Docker Hub
 
-Les données réelles doivent être récupérées depuis les sources API. Pour le développement, vous pouvez également utiliser des fixtures de test contrôlées.
+- Backend : https://hub.docker.com/r/wmoume237/urban-mobility-backend
+- Frontend : https://hub.docker.com/r/wmoume237/urban-mobility-frontend
 
-## 7. Repères de qualité des données
+Tags publiés : `latest` et tag de commit.
 
-Pour les véhicules, examiner notamment :
-- `bike_id` : identifiant du véhicule ;
-- `vehicle_type_id` : type de véhicule ;
-- `lat`, `lon` : coordonnées ;
-- `current_fuel_percent` : valeur d'énergie/carburant fournie par le flux ;
-- `current_range_meters` : autonomie estimée en mètres ;
-- `is_disabled`, `is_reserved` : indicateurs d'état ;
-- `last_reported` : date de dernière remontée.
+## 8. Cassandra
 
-Ne pas supposer que toutes les valeurs sont présentes, valides ou actualisées. Contrôler les bornes, les valeurs nulles, les doublons et la fraîcheur des données.
+Pour ce TP, Cassandra est déployé en local avec un seul nœud.
 
-Conversions courantes à vérifier :
-- pourcentage : `current_fuel_percent * 100` si la valeur source est comprise entre 0 et 1 ;
-- autonomie en km : `current_range_meters / 1000`.
+- Keyspace : [à compléter]
+- Stratégie de réplication : [à compléter]
+- Facteur de réplication : [à compléter]
 
-La notion de « disponible » doit être définie et définie et documentée par vos soins. La combinaison `not is_disabled and not is_reserved` est une règle métier simplifiée, pas une garantie de disponibilité commerciale.
+**Limitation** : un seul nœud Cassandra ne permet pas de démontrer une réplication réelle sur trois réplicas ni les tests ONE/QUORUM/ALL dans des conditions de panne.
 
-## 8. Règles de travail
+## 9. Monitoring
 
-- Travail individuel.
-- Vous travaillez sur votre fork et votre propre dépôt.
-- Ne jamais committer de mot de passe, token, clé ou fichier `.env`.
-- Documenter les choix d'architecture.
-- Les données affichées dans l'application doivent provenir du backend et des bases de données, pas de valeurs codées en dur.
-- Respecter les limites et conditions d'utilisation des API publiques.
+- Prometheus collecte les métriques du backend via `/metrics`.
+- Grafana est configuré avec la datasource Prometheus.
+- La datasource a été validée avec succès ("Successfully queried the Prometheus API").
 
-## 9. Documentation complémentaire
+## 10. Limitations et choix
+
+- Déploiement local Docker Compose (pas de Kubernetes/VPS distant).
+- Cassandra mono-nœud (pas de RF=3 réel).
+- SonarQube utilise une base H2 embarquée (adapté au TP, pas à la production).
+
+## 11. Documentation complémentaire
 
 - Dott / GBFS : https://gbfs.org/
-- Open-Meteo : https://open-meteo.com/en/docs
+- Open-Meteo : https://api.open-meteo.com/
 - FastAPI : https://fastapi.tiangolo.com/
-- Streamlit : https://docs.streamlit.io/
-- Plotly : https://plotly.com/python/
-- Folium : https://python-visualization.github.io/folium/
-- React : https://react.dev/
-- Recharts : https://recharts.org/
-- React Leaflet : https://react-leaflet.js.org/
-- PostgreSQL : https://www.postgresql.org/docs/
-- Apache Cassandra : https://cassandra.apache.org/doc/
-- Jenkins : https://www.jenkins.io/doc/
-- SonarQube : https://docs.sonarsource.com/
-- Docker : https://docs.docker.com/
-- Kubernetes : https://kubernetes.io/docs/
 - Prometheus : https://prometheus.io/docs/
 - Grafana : https://grafana.com/docs/
-
----
-
-**EFREI – Starter Kit pédagogique.** Le sujet détaillé, les critères d'acceptation, les livrables et le barème seront communiqués dans le cahier des charges du TP.
+- Jenkins : https://www.jenkins.io/doc/
+- SonarQube : https://docs.sonarsource.com/
